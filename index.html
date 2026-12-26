@@ -134,7 +134,7 @@
     text-transform: uppercase; color: var(--muted);
   }
   .pour-row {
-    display: grid; grid-template-columns: 56px 130px 1fr 110px; gap: 12px;
+    display: grid; grid-template-columns: 48px minmax(90px, 1fr) minmax(0, 1fr) 130px; gap: 12px;
     padding: 9px 0; border-bottom: 1px solid var(--border); align-items: center;
     font-size: 13px;
   }
@@ -239,6 +239,8 @@
       background: var(--accent); color: var(--bg); text-decoration: none;
       font-weight: 700; font-size: 14px; letter-spacing: 0.2px;
     }
+    #valveStatus { overflow-wrap: normal; }
+    .view-recipe-btn:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
     .view-recipe-btn:active { transform: translateY(1px); }
     .recipe-card, .schedule-card, .tips-card, .refs-card, .prompt-area {
       padding: 16px; border-radius: 10px;
@@ -257,7 +259,7 @@
     .agitation { font-size: 13px; line-height: 1.5; }
     .schedule-card h3, .tips-card h3, .refs-card h3 { font-size: 12px; }
     .pour-row {
-      grid-template-columns: 58px minmax(0, 1fr) auto; gap: 10px;
+      grid-template-columns: 44px minmax(0, 1fr) minmax(70px, 32%); gap: 10px;
       min-height: 62px; padding: 11px 0; align-items: center;
     }
     .pour-row .time { font-size: 16px; font-weight: 700; }
@@ -268,6 +270,9 @@
     .refs-card .ref-row { font-size: 13px; }
     .prompt-text { max-height: 240px; font-size: 11px; }
   }
+  .preview, .recipe-header > div, .stat { min-width: 0; overflow-wrap: anywhere; }
+  #recipeRatio { margin-top: 4px; }
+  .prompt-text { overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
@@ -278,6 +283,7 @@
 <main>
   <aside class="controls">
     <h2 class="flow-heading"><span class="flow-step">1</span> Adjust your brew</h2>
+    <a class="view-recipe-btn" href="#recipeGuide" style="margin-bottom:18px">View recipe ↓</a>
     <div class="group" id="grpMethod">
       <div class="group-title">Brew Method</div>
       <div class="pill-group" id="methodPills">
@@ -322,8 +328,10 @@
     </div>
 
     <div class="group" id="grpBean">
-      <div class="group-title">Bean Processing</div>
+      <div class="group-title">Taste · keep your setup</div>
+      <p class="recipe-meta">Keep your brewer and dose. Taste adjusts the recipe, including temperature.</p>
       <div class="bean-grid" id="beanGrid"></div>
+      <button type="button" class="preset-btn" id="resetRecipe" style="margin-top:8px;width:100%">Restore original recipe</button>
     </div>
 
     <div class="group" id="grpDose">
@@ -361,13 +369,13 @@
     </div>
 
     <div class="group">
-      <div class="group-title">Presets</div>
+      <div class="group-title">Equipment presets · replace setup and dose</div>
       <div class="preset-grid" id="presets"></div>
     </div>
     <a class="view-recipe-btn" href="#recipeGuide">View recipe ↓</a>
   </aside>
 
-  <section class="preview" id="recipeGuide">
+  <section class="preview" id="recipeGuide" tabindex="-1" aria-labelledby="recipeTitle">
     <h2 class="flow-heading"><span class="flow-step">2</span> Follow the recipe</h2>
     <div class="recipe-card">
       <div class="recipe-header">
@@ -375,10 +383,9 @@
           <div class="recipe-title" id="recipeTitle">Washed Recipe</div>
           <div class="recipe-meta" id="recipeDescr">Clean, bright, transparent.</div>
         </div>
-        <div class="recipe-meta mono" id="recipeRatio">1:15</div>
       </div>
       <div class="stat-grid">
-        <div class="stat"><div class="label">Dose</div><div class="value" id="stDose">15<span class="unit"> g</span></div></div>
+        <div class="stat"><div class="label">Dose / ratio</div><div class="value" id="stDose">15 g</div><div class="recipe-meta mono" id="recipeRatio">1:15</div></div>
         <div class="stat"><div class="label" id="stTotalLbl">Total Water</div><div class="value" id="stTotal">225<span class="unit"> g</span></div></div>
         <div class="stat"><div class="label">Temperature</div><div class="value" id="stTemp">94<span class="unit"> °C</span></div></div>
         <div class="stat"><div class="label" id="stTimeLbl">Brew Time</div><div class="value" id="stTime">~3:00</div></div>
@@ -399,14 +406,15 @@
       </div>
       <div class="extras">
         <div><strong>Grind:</strong> <span id="stGrind"></span></div>
-        <div><strong>Reference:</strong> <span id="stGrindRef"></span></div>
-        <div><strong id="stBloomLbl">Bloom:</strong> <span id="stBloom"></span></div>
+        <div><strong>Grinder reference:</strong> <span id="stGrindRef"></span></div>
+        <div><strong id="stBloomLbl">Setup:</strong> <span id="stBloom"></span></div>
       </div>
-      <div class="agitation"><strong id="stAgitLbl">Agitation:</strong> <span id="stAgit"></span></div>
+      <div class="agitation"><strong id="stAgitLbl">Technique:</strong> <span id="stAgit"></span></div>
     </div>
 
     <div class="schedule-card">
-      <h3 id="scheduleTitle">Pour Schedule</h3>
+      <h3 id="scheduleTitle">Brew schedule</h3>
+      <div class="recipe-meta">Time / action / added · cumulative hot water</div>
       <div id="schedule"></div>
     </div>
 
@@ -423,7 +431,7 @@
 
     <div class="prompt-area">
       <div class="label-row">
-        <span>Prompt</span>
+        <span>Recipe &amp; prompt</span>
         <button class="copy-btn" id="copyBtn">Copy</button>
       </div>
       <div class="prompt-text" id="promptText"></div>
@@ -698,7 +706,7 @@ const ICED_RECIPES = {
     label: 'Iced V60 Flash Brew', descr: 'Bright, juicy, and transparent — hot extraction flash-chilled over ice.',
     baseDose: 15, ratio: 15, hotWater: 180, ice: 45, temp: 94,
     grind: 'Medium-fine (~700μm)', grindRef: '1Zpresso K-Ultra: start ~650–725', targetTime: '2:20 – 2:55',
-    orientation: 'Hario V60 ceramic · 45 g ice in server',
+    orientation: 'Hario V60 ceramic',
     agitation: 'Gently swirl the bloom. Use steady pours and avoid washing the paper wall.',
     steps: [{ time: 0, label: 'Bloom', water: 45 }, { time: 45, label: 'Pour 2', water: 70 }, { time: 80, label: 'Pour 3', water: 'remainingWater' }],
     tips: ['Preheat the ceramic V60 and rinse the paper thoroughly.', 'Sour, sharp, or thin? Grind finer or raise temperature 1–2°C.', 'Dry or bitter? Grind coarser and reduce agitation.', 'Good flavour but weak? Reduce ice slightly; do not reduce the hot brew water first.']
@@ -707,7 +715,7 @@ const ICED_RECIPES = {
     label: 'Iced ORIGAMI Cone Flash Brew', descr: 'Clear and lively, with fast cone-filter flow and direct control.',
     baseDose: 15, ratio: 15, hotWater: 180, ice: 45, temp: 94,
     grind: 'Medium-fine (~700μm)', grindRef: '1Zpresso K-Ultra: start ~650–725', targetTime: '2:15 – 2:45',
-    orientation: 'ORIGAMI cone filter · 45 g ice in server',
+    orientation: 'ORIGAMI cone filter',
     agitation: 'Rinse and preheat well. Gentle center-out pours; swirl only to level an uneven bed.',
     steps: [{ time: 0, label: 'Bloom', water: 45 }, { time: 45, label: 'Pour 2', water: 70 }, { time: 80, label: 'Pour 3', water: 'remainingWater' }],
     tips: ['The ribbed ORIGAMI cone can run fast: if it tastes thin, grind finer before adding agitation.', 'Preheat porcelain thoroughly.', 'Sour and quick? Grind finer. Bitter or slow? Grind coarser or reduce agitation.', 'Swirl the server after drawdown to melt and integrate the ice.']
@@ -716,7 +724,7 @@ const ICED_RECIPES = {
     label: 'Iced ORIGAMI Wave Flash Brew', descr: 'Sweeter and rounder, with calmer wave-filter flow and more body.',
     baseDose: 15, ratio: 15, hotWater: 180, ice: 45, temp: 93,
     grind: 'Medium (~750μm)', grindRef: '1Zpresso K-Ultra: start ~700–775', targetTime: '2:35 – 3:10',
-    orientation: 'ORIGAMI wave filter · 45 g ice in server',
+    orientation: 'ORIGAMI wave filter',
     agitation: 'Use calm centered pulses; avoid forceful spirals that can stall the flatter wave bed.',
     steps: [{ time: 0, label: 'Bloom', water: 45 }, { time: 40, label: 'Pour 2', water: 45 }, { time: 65, label: 'Pour 3', water: 45 }, { time: 90, label: 'Pour 4', water: 'remainingWater' }],
     tips: ['Use this path for a more rounded, sweeter flash brew.', 'Keep the water level modest and pour centrally.', 'If it stalls or tastes dry, grind coarser first.', 'Swirl the server after drawdown to melt and integrate the ice.']
@@ -725,7 +733,7 @@ const ICED_RECIPES = {
     label: 'Iced AeroPress Flash Brew', descr: 'Crisp, aromatic, and repeatable — a 2:1 hot-water-to-ice flash brew.',
     baseDose: 15, ratio: 15, hotWater: 150, ice: 75, temp: 98,
     grind: 'Medium-fine', grindRef: '1Zpresso K-Ultra: start ~500–550', targetTime: '~3:30 – 3:45',
-    orientation: 'Upright · 2 rinsed paper filters or Flow Control cap · 75 g ice in carafe',
+    orientation: 'Upright · 2 rinsed paper filters or Flow Control cap',
     agitation: 'Stir firmly 10–15 times after pouring, then press slowly and evenly for 30–45 seconds.',
     steps: [{ time: 0, label: 'Pour all hot water', water: 'hotWater' }, { time: 0, label: 'Stir 10–15 times', water: 0 }, { time: 180, label: 'Press slowly 30–45s', water: 0 }],
     tips: ['The 2:1 hot-water-to-ice ratio helps preserve extraction versus equal parts water and ice.', 'Sour or hollow? Grind finer or extend the steep by 15–30 seconds.', 'Bitter or drying? Grind coarser, stir less, or reduce temperature for darker roasts.', 'Stir the carafe after pressing so the remaining ice fully chills the coffee.']
@@ -789,6 +797,8 @@ const PRESETS = [
 ];
 
 const state = {
+  overrides: {},
+  profile: null,
   method: 'v60',
   neoSetup: 'percolation',
   brewStyle: 'hot',
@@ -802,22 +812,88 @@ const state = {
   strength: 'balanced'
 };
 
+// Each treatment is a house starting point, not a change to the sourced recipe.
+// Offsets are relative to the active setup. Never transfer another brewer's water budget.
+const PROFILES = {
+  washed:    { name: 'Washed', delta: 0,  pattern: 'even small circles', strokes: 5 },
+  natural:   { name: 'Natural', delta: -2, pattern: 'a low, steady center stream', strokes: 3 },
+  honey:     { name: 'Honey', delta: -1, pattern: 'slow overlapping circles', strokes: 4 },
+  anaerobic: { name: 'Anaerobic', delta: -4, pattern: 'a very low, narrow stream', strokes: 2 },
+  sweet:     { name: 'Sweet', delta: -1, pattern: 'a slow inward spiral', strokes: 6 },
+  funky:     { name: 'Funky Anaerobic', delta: -5, pattern: 'a gentle stream just off center', strokes: 1 }
+};
+const flavorNames = { sweet: 'Sweeter', balanced: 'Balanced', bright: 'Brighter' };
+const bodyNames = { light: 'Lighter', balanced: 'Balanced', strong: 'Stronger' };
+
+function setupRecipe() {
+  if (state.brewStyle === 'iced') return icedRecipeForState();
+  if (state.method === 'neo') return neoRecipeForState();
+  if (state.method === 'origami') return ORIGAMI_RECIPES[state.origamiFilter];
+  if (state.method === 'aeropress') return AEROPRESS_RECIPES[state.aeroStyle];
+  return BEAN_DEFAULTS[state.bean];
+}
+
+// Taste follows hot setup comparisons. Numeric settings belong to one setup only.
+const hotRecipes = new Map();
+function setupKey() {
+  return [state.method, { neo: state.neoSetup, origami: state.origamiFilter,
+    aeropress: state.aeroStyle }[state.method]].join(':');
+}
+
+function clearTaste() {
+  Object.assign(state, { overrides: {}, profile: null, bean: 'washed', acidity: 'balanced', strength: 'balanced' });
+}
+
+function loadBaseline() {
+  const r = setupRecipe();
+  state.dose = r.baseDose ?? 15;
+  state.ratio = r.ratio ?? r.brewWater / r.baseDose;
+  state.temp = r.temp;
+}
+
+function resetRecipe() {
+  clearTaste();
+  loadBaseline();
+  syncControls();
+  updateAll();
+}
+
+function applyProfile(key) {
+  const p = PROFILES[key];
+  const ceramic = state.method === 'v60';
+  state.profile = key;
+  state.bean = key === 'sweet' ? 'washed' : key === 'funky' ? 'anaerobic' : key;
+  state.acidity = ['sweet', 'funky'].includes(key) ? 'sweet' : 'balanced';
+  state.strength = key === 'funky' ? 'light' : 'balanced';
+  const r = setupRecipe();
+  if (ceramic) {
+    state.ratio = key === 'funky' ? 17 : r.ratio;
+    state.temp = key === 'sweet' ? 93 : key === 'funky' ? 89 : r.temp;
+  } else {
+    state.temp = r.temp + p.delta;
+  }
+  Object.assign(state, state.overrides);
+}
+
+function selectProfile(key) {
+  if (key === state.profile) return;
+  applyProfile(key);
+  syncControls();
+  updateAll();
+}
+
 const beanGrid = document.getElementById('beanGrid');
-Object.entries(BEAN_DEFAULTS).forEach(([key, b]) => {
+Object.entries(PROFILES).forEach(([key, p]) => {
   const card = document.createElement('button');
-  card.className = 'bean-card' + (key === 'washed' ? ' active' : '');
+  card.type = 'button';
+  card.className = 'bean-card';
   card.dataset.bean = key;
-  card.innerHTML = `<div class="name">${b.label}</div><div class="descr">${b.descr}</div>`;
-  card.addEventListener('click', () => {
-    state.bean = key;
-    const bd = BEAN_DEFAULTS[key];
-    state.ratio = bd.ratio;
-    state.temp = bd.temp;
-    syncControls();
-    updateAll();
-  });
+  const hint = BEAN_DEFAULTS[key]?.descr ?? (key === 'sweet' ? 'Inspired by Tetsu Kasuya' : 'Cooler, lighter starting point');
+  card.innerHTML = `<div class="name">${p.name}</div><div class="descr">${hint}</div>`;
+  card.addEventListener('click', () => selectProfile(key));
   beanGrid.appendChild(card);
 });
+document.getElementById('resetRecipe').addEventListener('click', resetRecipe);
 
 const doseSlider = document.getElementById('doseSlider');
 const ratioSlider = document.getElementById('ratioSlider');
@@ -833,37 +909,32 @@ function bindPills(id, key) {
       group.querySelectorAll('.pill').forEach(x => x.classList.remove('active'));
       p.classList.add('active');
       state[key] = p.dataset.val;
+      state.overrides[key] = state[key];
       updateAll();
     });
   });
 }
 bindPills('acidityPills', 'acidity');
 bindPills('strengthPills', 'strength');
-bindPills('origamiFilterPills', 'origamiFilter');
-document.getElementById('origamiFilterPills').querySelectorAll('.pill').forEach(p => {
-  p.addEventListener('click', () => {
-    if (state.brewStyle === 'iced') {
-      const iced = icedRecipeForState();
-      state.dose = iced.baseDose;
-      state.ratio = iced.ratio;
-      state.temp = iced.temp;
+for (const key of ['origamiFilter', 'neoSetup', 'brewStyle', 'method', 'aeroStyle']) {
+  document.getElementById(key + 'Pills').querySelectorAll('.pill').forEach(p => {
+    p.addEventListener('click', () => {
+      if (state[key] === p.dataset.val) return;
+      state[key] = p.dataset.val;
+      if (state.brewStyle === 'iced') {
+        clearTaste();
+        loadBaseline();
+      } else if (key === 'brewStyle' && hotRecipes.has(setupKey())) {
+        Object.assign(state, hotRecipes.get(setupKey()));
+      } else {
+        loadBaseline();
+        if (state.profile) applyProfile(state.profile);
+      }
       syncControls();
       updateAll();
-    }
+    });
   });
-});
-
-document.getElementById('neoSetupPills').querySelectorAll('.pill').forEach(p => {
-  p.addEventListener('click', () => {
-    state.neoSetup = p.dataset.val;
-    const recipe = state.brewStyle === 'iced' ? icedRecipeForState() : neoRecipeForState();
-    state.dose = recipe.baseDose;
-    state.ratio = recipe.ratio;
-    state.temp = recipe.temp;
-    syncControls();
-    updateAll();
-  });
-});
+}
 
 function icedRecipeForState() {
   if (state.method === 'neo') return state.neoSetup === 'switch' ? ICED_RECIPES.neoSwitch : ICED_RECIPES.neo;
@@ -871,86 +942,6 @@ function icedRecipeForState() {
   if (state.method === 'origami') return state.origamiFilter === 'wave' ? ICED_RECIPES.origamiWave : ICED_RECIPES.origamiCone;
   return ICED_RECIPES.v60;
 }
-
-const brewStyleGroup = document.getElementById('brewStylePills');
-brewStyleGroup.querySelectorAll('.pill').forEach(p => {
-  p.addEventListener('click', () => {
-    state.brewStyle = p.dataset.val;
-    if (state.brewStyle === 'iced') {
-      const iced = icedRecipeForState();
-      state.dose = iced.baseDose;
-      state.ratio = iced.ratio;
-      state.temp = iced.temp;
-    } else if (state.method === 'aeropress') {
-      const a = AEROPRESS_RECIPES[state.aeroStyle];
-      state.dose = a.baseDose;
-      state.temp = a.temp;
-    } else if (state.method === 'origami' || state.method === 'neo') {
-      const o = state.method === 'neo' ? neoRecipeForState() : ORIGAMI_RECIPES[state.origamiFilter];
-      state.dose = o.baseDose;
-      state.ratio = o.ratio;
-      state.temp = o.temp;
-    } else {
-      const b = BEAN_DEFAULTS[state.bean];
-      state.dose = 15;
-      state.ratio = b.ratio;
-      state.temp = b.temp;
-    }
-    syncControls();
-    updateAll();
-  });
-});
-
-const methodGroup = document.getElementById('methodPills');
-methodGroup.querySelectorAll('.pill').forEach(p => {
-  p.addEventListener('click', () => {
-    methodGroup.querySelectorAll('.pill').forEach(x => x.classList.remove('active'));
-    p.classList.add('active');
-    state.method = p.dataset.val;
-    if (state.brewStyle === 'iced') {
-      const iced = icedRecipeForState();
-      state.dose = iced.baseDose;
-      state.ratio = iced.ratio;
-      state.temp = iced.temp;
-    } else if (state.method === 'aeropress') {
-      const a = AEROPRESS_RECIPES[state.aeroStyle];
-      state.dose = a.baseDose;
-      state.temp = a.temp;
-    } else if (state.method === 'origami' || state.method === 'neo') {
-      const o = state.method === 'neo' ? neoRecipeForState() : ORIGAMI_RECIPES[state.origamiFilter];
-      state.dose = o.baseDose;
-      state.ratio = o.ratio;
-      state.temp = o.temp;
-    } else {
-      const b = BEAN_DEFAULTS[state.bean];
-      state.dose = 15;
-      state.ratio = b.ratio;
-      state.temp = b.temp;
-    }
-    syncControls();
-    updateAll();
-  });
-});
-
-const aeroStyleGroup = document.getElementById('aeroStylePills');
-aeroStyleGroup.querySelectorAll('.pill').forEach(p => {
-  p.addEventListener('click', () => {
-    state.aeroStyle = p.dataset.val;
-    state.method = 'aeropress';
-    if (state.brewStyle === 'iced') {
-      const iced = ICED_RECIPES.aeropress;
-      state.dose = iced.baseDose;
-      state.ratio = iced.ratio;
-      state.temp = iced.temp;
-    } else {
-      const a = AEROPRESS_RECIPES[state.aeroStyle];
-      state.dose = a.baseDose;
-      state.temp = a.temp;
-    }
-    syncControls();
-    updateAll();
-  });
-});
 
 // Show/hide control groups that only apply to a given method.
 function applyMethod() {
@@ -961,10 +952,10 @@ function applyMethod() {
   document.getElementById('grpAeroStyle').style.display = aero && !iced ? '' : 'none';
   document.getElementById('grpOrigamiFilter').style.display = origami ? '' : 'none';
   document.getElementById('grpNeoSetup').style.display = neo ? '' : 'none';
-  document.getElementById('grpBean').style.display = (aero || origami || neo || iced) ? 'none' : '';
+  document.getElementById('grpBean').style.display = iced ? 'none' : '';
   document.getElementById('ratioWrap').style.display = (aero || neo) ? 'none' : '';
-  document.getElementById('grpAcidity').style.display = (aero || origami || neo || iced) ? 'none' : '';
-  document.getElementById('grpStrength').style.display = (aero || origami || neo || iced) ? 'none' : '';
+  document.getElementById('grpAcidity').style.display = iced ? 'none' : '';
+  document.getElementById('grpStrength').style.display = iced ? 'none' : '';
   // AeroPress flash brew runs near boiling; widen the temperature range when active.
   tempSlider.min = aero ? '80' : '85';
   tempSlider.max = (aero && iced) ? '99' : '96';
@@ -975,17 +966,18 @@ const presetsEl = document.getElementById('presets');
 PRESETS.forEach(p => {
   const btn = document.createElement('button');
   btn.className = 'preset-btn';
-  btn.textContent = p.label;
+  btn.textContent = p.s.bean ? `Switch to ceramic V60 · ${p.s.dose ?? 15} g · ${p.label}` : p.label;
   btn.addEventListener('click', () => {
+    clearTaste();
     Object.assign(state, p.s);
-    if (!Object.prototype.hasOwnProperty.call(p.s, 'brewStyle')) state.brewStyle = 'hot';
-    if (p.s.useDefault) {
+    if (p.s.bean) {
+      state.dose = p.s.dose ?? 15;
       state.method = 'v60';
-      const b = BEAN_DEFAULTS[state.bean];
-      state.dose = 15;
-      state.ratio = b.ratio;
-      state.temp = b.temp;
+      state.brewStyle = 'hot';
+      selectProfile(p.s.useDefault ? p.s.bean : p.s.bean === 'washed' ? 'sweet' : 'funky');
+      return;
     }
+    if (!Object.prototype.hasOwnProperty.call(p.s, 'brewStyle')) state.brewStyle = 'hot';
     syncControls();
     updateAll();
   });
@@ -1013,7 +1005,7 @@ function syncControls() {
   ratioSlider.value = state.ratio;
   tempSlider.value = state.temp;
   document.querySelectorAll('#beanGrid .bean-card').forEach(c => {
-    c.classList.toggle('active', c.dataset.bean === state.bean);
+    c.classList.toggle('active', c.dataset.bean === state.profile);
   });
   ['acidity', 'strength'].forEach(k => {
     document.querySelectorAll('#' + k + 'Pills .pill').forEach(p => {
@@ -1072,9 +1064,11 @@ function buildNeoSwitchSchedule() {
 
 function buildIcedSchedule() {
   const recipe = icedRecipeForState();
-  const scale = state.dose / recipe.baseDose;
-  const hotWater = Math.round(recipe.hotWater * scale);
+  // The visible V60 and ORIGAMI ratio control sets final water, not extraction water.
+  const ratio = ['v60', 'origami'].includes(state.method) ? state.ratio : recipe.ratio;
+  const scale = state.dose * ratio / (recipe.baseDose * recipe.ratio);
   const ice = Math.round(recipe.ice * scale);
+  const hotWater = Math.round(state.dose * ratio) - ice;
   let cum = 0;
   const pours = recipe.steps.map(s => {
     const amount = s.water === 0 ? 0 : s.water === 'remainingWater' ? hotWater - cum : Math.round(recipe[s.water] ? recipe[s.water] * scale : s.water * scale);
@@ -1123,130 +1117,137 @@ function buildSchedule() {
   return { pours, total, bloom, bloomTime: b.bloomTime };
 }
 
-function renderSchedule() {
-  const { pours, total } = buildSchedule();
-  document.getElementById('schedule').innerHTML = pours.map(p => `
+// Keep all checkpoints, extraction totals and hardware-specific actions intact.
+function houseView(view, r) {
+  const { method, profile, acidity, strength, aeroStyle, neoSetup, origamiFilter } = state;
+  if (state.brewStyle === 'iced' || (!profile && acidity === 'balanced' && strength === 'balanced')) return view;
+  const p = PROFILES[profile];
+  const flavor = flavorNames[acidity];
+  const body = bodyNames[strength];
+  const name = p ? p.name : 'Custom';
+  const baseName = method === 'v60' ? 'Ceramic V60' : r.label.split(' — Kurasu')[0];
+  view.title = `${baseName} · ${name} · ${flavor} / ${body}`;
+  const credit = profile === 'sweet' ? ' Inspired by Tetsu Kasuya’s 4:6 approach.' : '';
+  const source = method === 'neo' ? ' Kurasu provides the base checkpoints only, not this adaptation.' : '';
+  view.description = `House adaptation · untested.${credit}${source} ${view.description}`;
+  if (method === 'v60') {
+    // The existing ceramic schedule already changes bloom and pour count on both axes.
+    view.setup = 'Ceramic V60 · 4:6 adaptation';
+    if (p) view.technique += ` On pour 2, use ${p.pattern}.`;
+    return view;
+  }
+  if (strength !== 'balanced') {
+    const direction = strength === 'light' ? 'coarser' : 'finer';
+    view.grind = `${view.grind} · try one small step ${direction} than your baseline`;
+    view.grinder = `Baseline only: ${view.grinder}`;
+  }
+  if (method === 'aeropress') {
+    // Replace, rather than append to, the original stir instructions and timed rows.
+    const strokes = (p?.strokes ?? 4) + (aeroStyle === 'inverted' ? 2 : 0);
+    const motion = { sweet: 'slow circles', balanced: 'gentle back-and-forth strokes', bright: 'shallow strokes near the surface' }[acidity];
+    const stir = `${strokes} ${motion}`;
+    const first = view.steps.find(step => step.action.startsWith('Stir'));
+    first.action = `Stir · ${stir}`;
+    const after = aeroStyle === 'standard' ? ' After filling, stir gently for 5 s at 0:40.' : '';
+    view.technique = `At ${first.time}, stir with ${stir}.${after} ${r.plunge}`;
+  } else {
+    const valve = method === 'neo' && neoSetup === 'switch';
+    const wave = method === 'origami' && origamiFilter === 'wave';
+    const point = valve ? 'After opening, on the 0:50 pour' : method === 'neo' ? 'During 0:40–1:10' : wave ? 'On the second pulse at 0:40' : 'After the 45 s cone bloom';
+    const pattern = p?.pattern ?? 'an even stream';
+    const pace = { sweet: 'start slowly, then increase flow', balanced: 'keep flow constant', bright: 'start briskly, then ease off' }[acidity];
+    const boundary = wave ? 'Stay inside the flat bed and avoid the pleats.' : 'Keep the stream off the paper.';
+    view.technique += ` ${point}, use ${pattern}; ${pace}. ${boundary}`;
+    const second = view.steps.find(step => step.action.startsWith('Pour 2'));
+    second.action += ` · ${pattern}; ${pace}`;
+  }
+  return view;
+}
+
+// Resolve the active recipe once. The card and clipboard share all displayed values.
+function recipeView() {
+  const { method, dose, temp, bean, acidity, strength, origamiFilter } = state;
+  const iced = state.brewStyle === 'iced';
+  const neo = method === 'neo';
+  const valve = neo && state.neoSetup === 'switch';
+  const aero = method === 'aeropress';
+  const ceramic = !iced && method === 'v60';
+  const r = setupRecipe();
+  const refs = iced ? (neo ? [...neoReferencesForState(), ...ICED_REFERENCES] : ICED_REFERENCES) :
+    neo ? neoReferencesForState() : aero ? AEROPRESS_REFERENCES : ceramic ? r.references : ORIGAMI_REFERENCES;
+  const w = buildSchedule();
+  const hot = w.hotWater ?? w.total;
+  const ratio = iced && (aero || neo) ? r.ratio : !iced && aero ? r.brewWater / r.baseDose : state.ratio;
+  const scaled = dose !== (r.baseDose ?? 15);
+  let description = r.descr;
+  let setup = r.orientation;
+  let technique = r.agitation;
+  if (ceramic) {
+    setup = `Ceramic V60 · 4:6 adaptation · acidity: ${acidity} · strength: ${strength}`;
+    technique = `Bloom with ${w.bloom} g for ${w.bloomTime} s. ${r.agitation}`;
+  } else if (!iced && aero) {
+    technique = `${r.stir} ${r.plunge}`;
+  } else if (!iced && neo) {
+    setup = 'Rinse matching V60 cone paper. For scale targets, 1 ml ≈ 1 g.';
+    if (scaled) technique = 'Use the app-scaled targets below. ' + (valve ?
+      'Start CLOSED, swirl gently 5 times, OPEN at 0:40 and CLOSE at 2:30.' : 'Start the final pour at 1:40 and let drain.');
+  } else if (!iced) {
+    setup = origamiFilter === 'cone' ? 'Rinsed cone paper · fast flow' : 'Rinsed wave paper · steadier flow';
+  }
+  if (scaled || (iced && ratio !== r.ratio)) description += ' Water targets are app-scaled; timing is a starting point.';
+  if (temp !== r.temp) description += ' Temperature customized.';
+  const ice = iced ? {
+    amount: `${w.ice} g`,
+    detail: `Weigh in the ${aero ? 'carafe' : 'server'} before brewing · then brew with ${hot} g hot water.`
+  } : null;
+  const gate = !valve ? null : iced ? {
+    status: 'OPEN throughout', detail: 'Iced percolation only. Do not close the valve.'
+  } : {
+    status: 'Start CLOSED', detail: 'OPEN at 0:40 · CLOSE at 2:30. This is not a finish time; later reopening is not specified.'
+  };
+  const steps = w.pours.map(p => ({
+    time: fmtTime(p.time), action: units(p.label), water: `+${p.amount} g · ${p.cum} g`, progress: 100 * p.cum / hot
+  }));
+  const tips = r.tips.map(units);
+  if (aero && scaled) tips.unshift('Check chamber capacity before adding water. Split into smaller brews if needed.');
+  if (ceramic && w.pours.at(-1).time >= 180) tips.unshift('The target range is for the default pours. Let the final pour drain, even if you run past that range.');
+  return houseView({
+    title: ceramic ? `V60 · ${r.label}` : r.label, description: units(description),
+    dose: `${dose} g`, ratio: `1:${Number(ratio.toFixed(2))}`,
+    waterLabel: iced ? 'Final Water' : 'Total Water', water: `${w.total} g`, temperature: `${temp} °C`,
+    timeLabel: valve && !iced ? 'Last Checkpoint' : 'Brew Time', time: r.targetTime,
+    ice, gate, grind: units(r.grind), grinder: r.grindRef, setup, technique, steps, tips,
+    refs: refs.map(ref => ({ ...ref, where: units(ref.where) }))
+  }, r);
+}
+
+function units(text) {
+  return text.replace(/(\d)(°C|μm|s\b)/g, '$1 $2');
+}
+
+function renderRecipe(v) {
+  const el = id => document.getElementById(id);
+  const fields = {
+    doseVal: v.dose, ratioVal: `1:${Number(state.ratio.toFixed(2))}`, tempVal: v.temperature,
+    recipeTitle: v.title, recipeDescr: v.description, recipeRatio: v.ratio,
+    stDose: v.dose, stTotalLbl: v.waterLabel, stTotal: v.water, stTemp: v.temperature,
+    stTimeLbl: v.timeLabel, stTime: v.time, stGrind: v.grind, stGrindRef: v.grinder,
+    stBloom: v.setup, stAgit: v.technique, iceAmount: v.ice?.amount, iceDetail: v.ice?.detail,
+    valveStatus: v.gate?.status, valveDetail: v.gate?.detail
+  };
+  for (const [id, value] of Object.entries(fields)) el(id).textContent = value ?? '';
+  el('iceCallout').style.display = v.ice ? 'flex' : 'none';
+  el('valveCallout').style.display = v.gate ? 'flex' : 'none';
+  el('schedule').innerHTML = v.steps.map(p => `
     <div class="pour-row">
-      <div class="time">${fmtTime(p.time)}</div>
-      <div class="lbl">${p.label}</div>
-      <div class="bar"><div class="fill" style="width: ${(p.cum / total) * 100}%"></div></div>
-      <div class="total">${p.amount ? '+' + p.amount + 'g · ' : ''}${p.cum}g</div>
+      <div class="time">${p.time}</div>
+      <div class="lbl">${p.action}</div>
+      <div class="bar"><div class="fill" style="width: ${p.progress}%"></div></div>
+      <div class="total">${p.water}</div>
     </div>
   `).join('');
-}
-
-function renderRecipe() {
-  document.getElementById('iceCallout').style.display = 'none';
-  const neoSwitch = state.method === 'neo' && state.neoSetup === 'switch';
-  const icedStyle = state.brewStyle === 'iced';
-  document.getElementById('stTimeLbl').textContent = neoSwitch && !icedStyle ? 'Last Checkpoint' : 'Brew Time';
-  document.getElementById('valveCallout').style.display = neoSwitch ? 'flex' : 'none';
-  document.getElementById('valveStatus').textContent = icedStyle ? 'OPEN throughout' : 'Start CLOSED';
-  document.getElementById('valveDetail').textContent = icedStyle ? 'Percolation on a SWITCH base; not a published hybrid iced recipe.' : 'OPEN at 0:40 · CLOSE at 2:30. Later reopening is not specified by the source.';
-  document.getElementById('doseVal').textContent = `${state.dose} g`;
-  document.getElementById('ratioVal').textContent = `1:${state.ratio}`;
-  document.getElementById('tempVal').textContent = `${state.temp} °C`;
-
-  if (state.brewStyle === 'iced') {
-    const iced = icedRecipeForState();
-    const sched = buildSchedule();
-    document.getElementById('recipeTitle').textContent = iced.label;
-    document.getElementById('recipeDescr').textContent = iced.descr;
-    document.getElementById('recipeRatio').textContent = `1:${(sched.total / state.dose).toFixed(1)}`;
-    document.getElementById('stDose').innerHTML = `${state.dose}<span class="unit"> g</span>`;
-    document.getElementById('stTotalLbl').textContent = 'Final Water';
-    document.getElementById('stTotal').innerHTML = `${sched.total}<span class="unit"> g</span>`;
-    document.getElementById('iceAmount').textContent = `${sched.ice} g`;
-    document.getElementById('iceDetail').textContent = `Weigh in the ${state.method === 'aeropress' ? 'carafe' : 'server'} before brewing · then brew with ${sched.hotWater} g hot water.`;
-    document.getElementById('iceCallout').style.display = 'flex';
-    document.getElementById('stTemp').innerHTML = `${state.temp}<span class="unit"> °C</span>`;
-    document.getElementById('stTime').textContent = iced.targetTime;
-    document.getElementById('stGrind').textContent = iced.grind + ' · ' + iced.orientation;
-    document.getElementById('stGrindRef').textContent = iced.grindRef;
-    document.getElementById('stBloomLbl').textContent = 'Ice:';
-    document.getElementById('stBloom').textContent = `${sched.ice} g in the server/carafe before brewing · ${sched.hotWater} g hot water through coffee`;
-    document.getElementById('stAgitLbl').textContent = 'Technique:';
-    document.getElementById('stAgit').textContent = iced.agitation;
-    return;
-  }
-  document.getElementById('stTotalLbl').textContent = 'Total Water';
-
-  if (state.method === 'aeropress') {
-    const a = AEROPRESS_RECIPES[state.aeroStyle];
-    const sched = buildSchedule();
-    document.getElementById('recipeTitle').textContent = a.label;
-    document.getElementById('recipeDescr').textContent = a.descr;
-    document.getElementById('recipeRatio').textContent = `1:${(sched.total / state.dose).toFixed(1)}`;
-    document.getElementById('stDose').innerHTML = `${state.dose}<span class="unit"> g</span>`;
-    document.getElementById('stTotal').innerHTML = `${sched.total}<span class="unit"> g</span>`;
-    document.getElementById('stTemp').innerHTML = `${state.temp}<span class="unit"> °C</span>`;
-    document.getElementById('stTime').textContent = a.targetTime;
-    document.getElementById('stGrind').textContent = a.grind + ' · ' + a.orientation;
-    document.getElementById('stGrindRef').textContent = a.grindRef;
-    document.getElementById('stBloomLbl').textContent = 'Press:';
-    document.getElementById('stBloom').textContent = a.plunge;
-    document.getElementById('stAgitLbl').textContent = 'Stir:';
-    document.getElementById('stAgit').textContent = a.stir;
-    return;
-  }
-
-  if (state.method === 'origami' || state.method === 'neo') {
-    const o = state.method === 'neo' ? neoRecipeForState() : ORIGAMI_RECIPES[state.origamiFilter];
-    const sched = buildSchedule();
-    document.getElementById('recipeTitle').textContent = o.label;
-    document.getElementById('recipeDescr').textContent = o.descr + (state.method === 'neo' && state.dose !== o.baseDose ? ' Water targets are app-scaled; timing is a starting point.' : '') + (state.method === 'neo' && state.temp !== o.temp ? ' Temperature customized from source.' : '');
-    document.getElementById('recipeRatio').textContent = `1:${Number(state.ratio.toFixed(2))}`;
-    document.getElementById('stDose').innerHTML = `${state.dose}<span class="unit"> g</span>`;
-    document.getElementById('stTotal').innerHTML = `${sched.total}<span class="unit"> g</span>`;
-    document.getElementById('stTemp').innerHTML = `${state.temp}<span class="unit"> °C</span>`;
-    document.getElementById('stTime').textContent = o.targetTime;
-    document.getElementById('stGrind').textContent = o.grind;
-    document.getElementById('stGrindRef').textContent = o.grindRef;
-    document.getElementById('stBloomLbl').textContent = 'Filter:';
-    document.getElementById('stBloom').textContent = state.method === 'neo' ? 'Matching V60 cone paper · rinse thoroughly · ml ≈ g for scale brewing' : `${state.origamiFilter === 'cone' ? 'Cone paper — precise, fast-flowing' : 'Wave paper — steadier, more resistant'} · rinse thoroughly`;
-    document.getElementById('stAgitLbl').textContent = 'Agitation:';
-    document.getElementById('stAgit').textContent = state.method === 'neo' && state.dose !== o.baseDose ? 'Use the app-scaled targets below. Source timings are only a starting point.' + (neoSwitch ? ' Start CLOSED, gently swirl 5 times, OPEN at 0:40 and CLOSE at 2:30.' : ' Let the final pour drain.') : o.agitation;
-    return;
-  }
-
-  const b = BEAN_DEFAULTS[state.bean];
-  const total = Math.round(state.dose * state.ratio);
-  const sched = buildSchedule();
-  document.getElementById('recipeTitle').textContent = b.label + ' Recipe';
-  document.getElementById('recipeDescr').textContent = b.descr;
-  document.getElementById('recipeRatio').textContent = `1:${state.ratio}`;
-  document.getElementById('stDose').innerHTML = `${state.dose}<span class="unit"> g</span>`;
-  document.getElementById('stTotal').innerHTML = `${total}<span class="unit"> g</span>`;
-  document.getElementById('stTemp').innerHTML = `${state.temp}<span class="unit"> °C</span>`;
-  document.getElementById('stTime').textContent = b.targetTime;
-  document.getElementById('stGrind').textContent = b.grind;
-  document.getElementById('stGrindRef').textContent = b.grindRef;
-  document.getElementById('stBloomLbl').textContent = 'Bloom:';
-  document.getElementById('stBloom').textContent = `${sched.bloom}g for ${b.bloomTime}s (${(sched.bloom / state.dose).toFixed(1)}× dose)`;
-  document.getElementById('stAgitLbl').textContent = 'Agitation:';
-  document.getElementById('stAgit').textContent = b.agitation;
-
-  document.getElementById('doseVal').textContent = `${state.dose} g`;
-  document.getElementById('ratioVal').textContent = `1:${state.ratio}`;
-  document.getElementById('tempVal').textContent = `${state.temp} °C`;
-}
-
-function renderTips() {
-  const b = state.brewStyle === 'iced' ? icedRecipeForState() :
-            state.method === 'aeropress' ? AEROPRESS_RECIPES[state.aeroStyle] :
-            state.method === 'neo' ? neoRecipeForState() : state.method === 'origami' ? ORIGAMI_RECIPES[state.origamiFilter] : BEAN_DEFAULTS[state.bean];
-  document.getElementById('tipsList').innerHTML = b.tips.map(t => `<li>${t}</li>`).join('');
-}
-
-function activeIcedReferences() {
-  return state.method === 'neo' ? [...neoReferencesForState(), ...ICED_REFERENCES] : ICED_REFERENCES;
-}
-
-function renderRefs() {
-  const refs = state.brewStyle === 'iced' ? activeIcedReferences() :
-               state.method === 'aeropress' ? AEROPRESS_REFERENCES :
-               state.method === 'neo' ? neoReferencesForState() : state.method === 'origami' ? ORIGAMI_REFERENCES : BEAN_DEFAULTS[state.bean].references;
-  document.getElementById('refsList').innerHTML = refs.map(r => `
+  el('tipsList').innerHTML = v.tips.map(t => `<li>${t}</li>`).join('');
+  el('refsList').innerHTML = v.refs.map(r => `
     <div class="ref-row">
       <span class="ref-author">${r.author}</span> — <span class="ref-title">${r.url ? `<a href="${r.url}" target="_blank" rel="noopener noreferrer" style="color:inherit">${r.title}</a>` : r.title}</span>
       <div class="ref-where">${r.where}</div>
@@ -1254,204 +1255,45 @@ function renderRefs() {
   `).join('');
 }
 
-function updateIcedPrompt() {
-  const iced = icedRecipeForState();
-  const sched = buildSchedule();
-  const lines = sched.pours.map(p => `  ${fmtTime(p.time)}  ${p.label.padEnd(22)}  ${p.amount ? '+' + p.amount + 'g' : ''}  (hot-water total ${p.cum}g)`).join('\n');
-  document.getElementById('promptText').textContent =
-`Brew an iced flash-brew coffee with ${iced.orientation}.
-
-Spec
-- Dose: ${state.dose} g
-- Ice: ${sched.ice} g in the server/carafe before brewing
-- Hot water through coffee: ${sched.hotWater} g
-- Final beverage water: ${sched.total} g (ratio 1:${(sched.total / state.dose).toFixed(1)})
-- Water temperature: ${state.temp} °C
-- Grind: ${iced.grind}
-- K-Ultra reference: ${iced.grindRef}
-- Target brew time: ${iced.targetTime}
-
-Schedule
-${lines}
-
-Technique
-- ${iced.agitation}
-- After drawdown/pressing, swirl or stir the server until the ice fully chills and integrates the coffee.
-
-Dial-in notes
-${iced.tips.map(t => `- ${t}`).join('\n')}
-
-References
-${activeIcedReferences().map(r => `- ${r.author} — ${r.title} (${r.where})${r.url ? ' — ' + r.url : ''}`).join('\n')}
-
-Walk me through this iced brew step-by-step and recommend one adjustment for sour/thin coffee and one for bitter/dry coffee.`;
-}
-
-function updatePrompt() {
-  if (state.brewStyle === 'iced') { updateIcedPrompt(); return; }
-  if (state.method === 'aeropress') { updateAeroPrompt(); return; }
-  if (state.method === 'neo') { updateNeoPrompt(); return; }
-  if (state.method === 'origami') { updateOrigamiPrompt(); return; }
-  const b = BEAN_DEFAULTS[state.bean];
-  const total = Math.round(state.dose * state.ratio);
-  const sched = buildSchedule();
-  const pourLines = sched.pours.map(p =>
-    `  ${fmtTime(p.time)}  ${p.label.padEnd(22)}  +${p.amount}g  (cumulative ${p.cum}g)`
-  ).join('\n');
-
-  const acidityNote = state.acidity === 'balanced' ? '' :
-    state.acidity === 'sweet' ? ' — biased for sweetness (larger bloom share of first 40%)' :
-    ' — biased for brightness (smaller bloom, larger pour 2)';
-  const strengthNote = state.strength === 'balanced' ? '' :
-    state.strength === 'light' ? '. Last 60% split across 3 pours for lighter body.' :
-    state.strength === 'strong' ? '. Last 60% delivered in a single pour for stronger body.' :
-    '';
-
-  const taste = state.acidity === 'bright' ? 'flat' :
-                state.acidity === 'sweet' ? 'sour' : 'unbalanced';
-  const body = state.strength === 'strong' ? 'thin' :
-               state.strength === 'light' ? 'too heavy' : 'off';
-
-  const prompt =
-`Brew a Hario V60 ceramic recipe for ${b.label.toLowerCase()}-process beans.
-
-Spec
-- Dose: ${state.dose} g
-- Total water: ${total} g (ratio 1:${state.ratio})
-- Water temperature: ${state.temp} °C
-- Grind: ${b.grind}
-- Grind reference: ${b.grindRef}
-- Target brew time: ${b.targetTime}
-
-Pour schedule (Tetsu Kasuya 4:6 method${acidityNote}${strengthNote})
-${pourLines}
-
-Bloom: ${sched.bloom} g for ${sched.bloomTime} s.
-Agitation: ${b.agitation}
-
-Brewing notes
-${b.tips.map(t => `- ${t}`).join('\n')}
-
-References (search by author + title — URLs intentionally omitted)
-${b.references.map(r => `- ${r.author} — ${r.title} (${r.where})`).join('\n')}
-
-Walk me through this brew step-by-step, call out timing checkpoints, and tell me what to adjust if the cup tastes ${taste} or the body feels ${body}.`;
-
-  document.getElementById('promptText').textContent = prompt;
-}
-
-function updateNeoPrompt() {
-  const s = buildSchedule();
-  const recipe = neoRecipeForState();
-  const hybrid = state.neoSetup === 'switch';
-  document.getElementById('promptText').textContent =
-`${hybrid ? 'Brew the HARIO V60 NEO + SWITCH hybrid recipe based on Kurasu. Start with the valve CLOSED.' : 'Brew a regular HARIO V60 NEO percolation recipe based on Kurasu. Not a SWITCH immersion recipe.'}
-
-Published baseline: ${recipe.baseDose} g light-roasted coffee / ${Math.round(recipe.baseDose * recipe.ratio)} ml water / ${recipe.temp}°C.
-Current dose: ${state.dose} g; total water: ${s.total} g; temperature: ${state.temp} °C.
-${state.dose !== recipe.baseDose || state.temp !== recipe.temp ? 'App-scaled/customized setting, not the unchanged published recipe.' : 'Published baseline, using the practical approximation 1 ml ≈ 1 g.'}
-Grind: ${recipe.grind}.
-${recipe.grindRef}
-Use matching V60 cone paper and rinse it first.
-
-Schedule (incremental amounts followed by cumulative scale targets)
-${s.pours.map(p => `${fmtTime(p.time)} — ${p.label}: ${p.amount ? '+' + p.amount + ' g → ' : ''}${p.cum} g${p.valve ? ' · valve ' + p.valve.toUpperCase() : ''}`).join('\n')}
-${hybrid ? 'CLOSE at 2:30 is the last source checkpoint; later reopening is not specified. Do not invent another release, steep, or guaranteed drawdown endpoint.' : 'The final pour STARTS at 1:40; finish time is not published. Allow drawdown.'}
-Other doses scale water only. Timing remains a starting point, not a validated scaled recipe.
-
-${recipe.tips.map(t => '- ' + t).join('\n')}
-
-Sources
-${neoReferencesForState().map(r => `${r.author} — ${r.title}: ${r.url}`).join('\n')}
-Walk me through this brew and suggest a taste-based adjustment. Do not invent an official finish time or calibrated K-Ultra setting.`;
-}
-
-function updateOrigamiPrompt() {
-  const o = state.method === 'neo' ? neoRecipeForState() : ORIGAMI_RECIPES[state.origamiFilter];
-  const sched = buildSchedule();
-  const pourLines = sched.pours.map(p =>
-    `  ${fmtTime(p.time)}  ${p.label.padEnd(14)}  +${p.amount}g  (cumulative ${p.cum}g)`
-  ).join('\n');
-  document.getElementById('promptText').textContent =
-`Brew an ORIGAMI Dripper recipe with a ${state.origamiFilter} filter.
-
-Spec
-- Dose: ${state.dose} g
-- Total water: ${sched.total} g (ratio 1:${state.ratio})
-- Water temperature: ${state.temp} °C
-- Grind: ${o.grind}
-- K-Ultra reference: ${o.grindRef}
-- Target brew time: ${o.targetTime}
-
-Pour schedule
-${pourLines}
-
-Technique
-- ${o.agitation}
-- Rinse the paper and thoroughly preheat the dripper, particularly if it is porcelain.
-
-Dial-in notes
-${o.tips.map(t => `- ${t}`).join('\n')}
-
-References
-${ORIGAMI_REFERENCES.map(r => `- ${r.author} — ${r.title} (${r.where})`).join('\n')}
-
-Walk me through the brew and recommend one adjustment if it is sour/thin and one if it is bitter/dry.`;
-}
-
-function updateAeroPrompt() {
-  const a = AEROPRESS_RECIPES[state.aeroStyle];
-  const sched = buildSchedule();
-  const pourLines = sched.pours.map(p =>
-    `  ${fmtTime(p.time)}  ${p.label.padEnd(22)}  ${p.amount ? '+' + p.amount + 'g' : '     '}  (cumulative ${p.cum}g)`
-  ).join('\n');
-
-  const prompt =
-`Brew a simple ${a.label} recipe for coffee.
-
-Spec
-- Brewer: ${a.orientation}
-- Dose: ${state.dose} g
-- Water temperature: ${state.temp} °C
-- Grind: ${a.grind}
-- Grind reference: ${a.grindRef}
-- Total water: ${sched.total} g (ratio 1:${(sched.total / state.dose).toFixed(1)})
-- Target brew time: ${a.targetTime}
-
-Step schedule
-${pourLines}
-
-Stir: ${a.stir}
-Press: ${a.plunge}
-
-Brewing notes
-${a.tips.map(t => `- ${t}`).join('\n')}
-
-References (search by author + title — URLs intentionally omitted)
-${AEROPRESS_REFERENCES.map(r => `- ${r.author} — ${r.title} (${r.where})`).join('\n')}
-
-Walk me through this brew step-by-step, call out the timing checkpoints, and tell me what to adjust if the cup tastes sour/thin or bitter.`;
-
-  document.getElementById('promptText').textContent = prompt;
+function recipeText(v) {
+  return [
+    v.title, v.description, '', `Dose: ${v.dose}`, `Ratio: ${v.ratio}`,
+    `${v.waterLabel}: ${v.water}`, `Temperature: ${v.temperature}`, `${v.timeLabel}: ${v.time}`,
+    ...(v.ice ? [`Ice: ${v.ice.amount} · ${v.ice.detail}`] : []),
+    ...(v.gate ? [`SWITCH valve: ${v.gate.status} · ${v.gate.detail}`] : []),
+    `Grind: ${v.grind}`, `Grinder reference: ${v.grinder}`, `Setup: ${v.setup}`, `Technique: ${v.technique}`,
+    '', 'Brew schedule · time / action / added · cumulative hot water',
+    ...v.steps.map(p => `${p.time}  ${p.action}  ${p.water}`),
+    '', 'Brewing tips', ...v.tips.map(t => `- ${t}`),
+    '', 'References', ...v.refs.map(r => `- ${r.author} — ${r.title} (${r.where})${r.url ? ' ' + r.url : ''}`),
+    '', 'Walk me through these checkpoints and suggest taste-based adjustments. Do not invent missing times or grinder conversions.'
+  ].join('\n');
 }
 
 function updateAll() {
-  document.getElementById('scheduleTitle').textContent = state.method === 'aeropress' || (state.method === 'neo' && state.neoSetup === 'switch' && state.brewStyle === 'hot') ? 'Brew Schedule' : 'Pour Schedule';
-  renderRecipe();
-  renderSchedule();
-  renderTips();
-  renderRefs();
-  updatePrompt();
+  // Memory only: iced changes cannot overwrite a hot recipe or other hardware selectors.
+  if (state.brewStyle === 'hot') {
+    const { profile, bean, dose, ratio, temp, acidity, strength, overrides } = state;
+    hotRecipes.set(setupKey(), { profile, bean, dose, ratio, temp, acidity, strength, overrides: { ...overrides } });
+  }
+  const view = recipeView();
+  renderRecipe(view);
+  document.getElementById('promptText').textContent = recipeText(view);
 }
 
-document.getElementById('copyBtn').addEventListener('click', () => {
-  const t = document.getElementById('promptText').textContent;
-  navigator.clipboard.writeText(t).then(() => {
-    const btn = document.getElementById('copyBtn');
+document.getElementById('copyBtn').addEventListener('click', async () => {
+  const btn = document.getElementById('copyBtn');
+  const text = document.getElementById('promptText');
+  try {
+    await navigator.clipboard.writeText(text.textContent);
     btn.textContent = 'Copied!';
     btn.classList.add('copied');
-    setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1500);
-  });
+  } catch {
+    // Local files may not have clipboard access. Leave a selectable recipe.
+    getSelection()?.selectAllChildren(text);
+    btn.textContent = 'Copy manually';
+  }
+  setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 2200);
 });
 
 syncControls();
